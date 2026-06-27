@@ -1,0 +1,65 @@
+@model List<AuditLog>
+
+@{
+    ViewData["Title"] = "Audit Trail";
+}
+
+<div class="page-title">Audit Trail</div>
+
+<div class="d-flex justify-content-end mb-3">
+    <a asp-action="Export" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Export</a>
+</div>
+
+<div class="table-card">
+    <table class="table table-striped table-hover table-sm data-table w-100">
+        <thead class="table-light">
+            <tr>
+                <th style="width:150px">Date/Time</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Model)
+            {
+                <tr>
+                    <td class="text-nowrap small">@log.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@(log.Username ?? "-")</td>
+                    <td>
+                        <span class="badge @GetActionBadge(log.Action)">@log.Action</span>
+                    </td>
+                    <td>
+                        @log.EntityType
+                        @if (log.EntityId != null) { <small class="text-muted">#@log.EntityId</small> }
+                    </td>
+                    <td class="small">
+                        @if (!string.IsNullOrEmpty(log.NewValues))
+                        {
+                            <span class="text-success">+ @Html.Raw(System.Net.WebUtility.HtmlEncode(log.NewValues.Length > 80 ? log.NewValues[..80] + "..." : log.NewValues))</span>
+                        }
+                        @if (!string.IsNullOrEmpty(log.OldValues))
+                        {
+                            <br/><span class="text-danger">- @Html.Raw(System.Net.WebUtility.HtmlEncode(log.OldValues.Length > 80 ? log.OldValues[..80] + "..." : log.OldValues))</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@functions {
+    string GetActionBadge(string action) => action switch
+    {
+        "LOGIN" => "bg-info",
+        "LOGOUT" => "bg-secondary",
+        "CREATE" => "badge-approved",
+        "UPDATE" => "badge-pending",
+        "DELETE" => "badge-rejected",
+        "APPROVED" => "bg-primary",
+        "REJECTED" => "bg-dark",
+        _ => "bg-light text-dark"
+    };
+}

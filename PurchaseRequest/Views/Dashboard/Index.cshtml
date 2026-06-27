@@ -1,0 +1,51 @@
+@model DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-title">Dashboard</div>
+
+<div class="row g-3">
+    <div class="col-6 col-md-3">
+        <div class="card card-stat border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="label text-primary">Total Requests</div>
+                <div class="value">@Model.TotalRequest</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat border-start border-4 border-success">
+            <div class="card-body">
+                <div class="label text-success">Approved</div>
+                <div class="value">@Model.TotalApproved</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat border-start border-4 border-danger">
+            <div class="card-body">
+                <div class="label text-danger">Rejected</div>
+                <div class="value">@Model.TotalRejected</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="label text-warning">Pending</div>
+                <div class="value">@Model.TotalPending</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-controller="PurchaseRequest" asp-action="Index" class="btn btn-primary me-2">
+        <i class="bi bi-cart3"></i> View Purchase Requests
+    </a>
+    <a asp-controller="Approval" asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-check2-circle"></i> Manage Approvals
+    </a>
+</div>

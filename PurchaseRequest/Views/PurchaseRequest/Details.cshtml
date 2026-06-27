@@ -1,0 +1,102 @@
+@model PurchaseRequestModel
+
+@{
+    ViewData["Title"] = $"Details - {Model.RequestNo}";
+}
+
+<div class="page-title">@Model.RequestNo</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>@Model.RequestNo</strong>
+        <span class="badge @(Model.Status switch { "Approved" => "badge-approved", "Rejected" => "badge-rejected", _ => "badge-pending" }) float-end">@Model.Status</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <small class="text-muted">Department</small>
+                <p>@Model.Department</p>
+            </div>
+            <div class="col-md-4">
+                <small class="text-muted">Request Date</small>
+                <p>@Model.RequestDate.ToString("dd MMMM yyyy")</p>
+            </div>
+            <div class="col-md-4">
+                <small class="text-muted">Created At</small>
+                <p>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4>Items</h4>
+<div class="table-responsive mb-4">
+    <table class="table table-bordered">
+        <thead class="table-light">
+            <tr>
+                <th>Item Name</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ItemName</td>
+                    <td class="text-end">@item.Qty</td>
+                    <td class="text-end">@item.Price.ToString("N2")</td>
+                    <td class="text-end">@item.Total.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="table-active">
+                <td colspan="3" class="text-end"><strong>Grand Total</strong></td>
+                <td class="text-end"><strong>@Model.GrandTotal.ToString("N2")</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+@if (Model.Approvals.Any())
+{
+    <h4>Approval History</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>Approved By</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var approval in Model.Approvals.OrderByDescending(a => a.ApprovedAt))
+                {
+                    <tr>
+                        <td>
+                            <span class="badge @(approval.Status == "Approved" ? "badge-approved" : "badge-rejected")">@approval.Status</span>
+                        </td>
+                        <td>@(approval.Notes ?? "-")</td>
+                        <td>@approval.ApprovedBy</td>
+                        <td>@(approval.ApprovedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+    <a asp-action="Pdf" asp-route-id="@Model.Id" class="btn btn-outline-danger" target="_blank">
+        <i class="bi bi-file-pdf"></i> PDF
+    </a>
+    @if (Model.Status == "Pending")
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+    }
+</div>

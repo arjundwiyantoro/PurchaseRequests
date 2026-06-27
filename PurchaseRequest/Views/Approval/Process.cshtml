@@ -1,0 +1,121 @@
+@model ApprovalViewModel
+
+@{
+    ViewData["Title"] = $"Process Approval - {Model.RequestNo}";
+}
+
+<div class="page-title">Process Approval</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>@Model.RequestNo</strong>
+        <span class="badge badge-pending float-end">@Model.CurrentStatus</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <small class="text-muted">Department</small>
+                <p>@Model.Department</p>
+            </div>
+            <div class="col-md-6">
+                <small class="text-muted">Request Date</small>
+                <p>@Model.RequestDate.ToString("dd MMMM yyyy")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4>Items</h4>
+<div class="table-responsive mb-4">
+    <table class="table table-bordered">
+        <thead class="table-light">
+            <tr>
+                <th>Item Name</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ItemName</td>
+                    <td class="text-end">@item.Qty</td>
+                    <td class="text-end">@item.Price.ToString("N2")</td>
+                    <td class="text-end">@((item.Qty * item.Price).ToString("N2"))</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="table-active">
+                <td colspan="3" class="text-end"><strong>Grand Total</strong></td>
+                <td class="text-end"><strong>@Model.GrandTotal.ToString("N2")</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+@if (Model.ApprovalHistory.Any())
+{
+    <h4>Previous Approval History</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered table-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>Approved By</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var history in Model.ApprovalHistory)
+                {
+                    <tr>
+                        <td>
+                            <span class="badge @(history.Status == "Approved" ? "badge-approved" : "badge-rejected")">@history.Status</span>
+                        </td>
+                        <td>@(history.Notes ?? "-")</td>
+                        <td>@history.ApprovedBy</td>
+                        <td>@(history.ApprovedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h4>Approval Action</h4>
+<form asp-action="Process" method="post">
+    <input asp-for="RequestId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label asp-for="ApprovalStatus" class="form-label"></label>
+            <select asp-for="ApprovalStatus" class="form-select" required>
+                <option value="">-- Select Status --</option>
+                <option value="Approved">Approve</option>
+                <option value="Rejected">Reject</option>
+            </select>
+            <span asp-validation-for="ApprovalStatus" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ApprovedBy" class="form-label"></label>
+            <input asp-for="ApprovedBy" class="form-control" maxlength="100" required />
+            <span asp-validation-for="ApprovedBy" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Notes" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Submit Approval</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>

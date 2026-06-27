@@ -1,0 +1,6 @@
+logs/
+bin/
+obj/
+*.user
+.vs/
+.vsidx

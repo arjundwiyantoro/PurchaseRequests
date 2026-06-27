@@ -1,0 +1,202 @@
+@model PurchaseRequestViewModel
+
+@{
+    ViewData["Title"] = "Edit Purchase Request";
+}
+
+<div class="page-title">Edit Purchase Request</div>
+
+<form asp-action="Edit" method="post" id="pr-form">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Request Number</label>
+            <input asp-for="RequestNo" class="form-control" readonly />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="RequestDate" class="form-label"></label>
+            <input asp-for="RequestDate" type="date" class="form-control" />
+            <span asp-validation-for="RequestDate" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Department" class="form-label"></label>
+            <select asp-for="Department" class="form-select" required>
+                <option value="">-- Select Department --</option>
+                @foreach (var dept in (List<DepartmentModel>)ViewBag.Departments)
+                {
+                    <option value="@dept.DeptName">@dept.DeptCode - @dept.DeptName</option>
+                }
+            </select>
+            <span asp-validation-for="Department" class="text-danger"></span>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Items</h4>
+    <div id="items-container">
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            <div class="row mb-2 item-row" data-index="@i">
+                <input asp-for="Items[i].Id" type="hidden" />
+                <div class="col-md-5">
+                    <label class="form-label">Item Name</label>
+                    <input asp-for="Items[i].ItemName" class="form-control" required />
+                    <span asp-validation-for="Items[i].ItemName" class="text-danger"></span>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Qty</label>
+                    <input asp-for="Items[i].Qty" type="number" min="1" class="form-control item-qty" required />
+                    <span asp-validation-for="Items[i].Qty" class="text-danger"></span>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Price</label>
+                    <input asp-for="Items[i].Price" type="text" inputmode="decimal" class="form-control item-price" data-raw="@((int)Model.Items[i].Price)" required />
+                    <span asp-validation-for="Items[i].Price" class="text-danger"></span>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Total</label>
+                    <input type="text" class="form-control item-total" readonly data-raw="@((int)(Model.Items[i].Qty * Model.Items[i].Price))" />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="button" class="btn btn-danger btn-sm remove-item">X</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <button type="button" id="add-item" class="btn btn-outline-secondary btn-sm mb-3">+ Add Item</button>
+
+    <div class="row mb-3">
+        <div class="col-md-4 offset-md-8">
+            <div class="card">
+                <div class="card-body text-end">
+                    <strong>Grand Total: </strong>
+                    <span id="grand-total" class="fs-4">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Update Request</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        var itemIndex = @Model.Items.Count;
+
+        function formatDisplay(val) {
+            var num = parseInt(val) || 0;
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function parseDisplay(val) {
+            return val.replace(/\./g, '');
+        }
+
+        function updateCalculations() {
+            var grand = 0;
+            document.querySelectorAll('.item-row').forEach(function(row) {
+                var qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                var priceEl = row.querySelector('.item-price');
+                var price = parseInt(priceEl.dataset.raw) || 0;
+                var total = qty * price;
+                row.querySelector('.item-total').value = formatDisplay(total);
+                row.querySelector('.item-total').dataset.raw = total;
+                grand += total;
+            });
+            document.getElementById('grand-total').textContent = formatDisplay(grand);
+        }
+
+        function attachEventHandlers(row) {
+            var qty = row.querySelector('.item-qty');
+            var price = row.querySelector('.item-price');
+            var rm = row.querySelector('.remove-item');
+
+            qty.removeEventListener('input', updateCalculations);
+            qty.addEventListener('input', updateCalculations);
+
+            price.removeEventListener('focus', onPriceFocus);
+            price.removeEventListener('blur', onPriceBlur);
+            price.addEventListener('focus', onPriceFocus);
+            price.addEventListener('blur', onPriceBlur);
+
+            if (rm) {
+                rm.removeEventListener('click', handleRemove);
+                rm.addEventListener('click', handleRemove);
+            }
+
+            if (price.dataset.raw && price.dataset.raw != '0') {
+                price.value = formatDisplay(price.dataset.raw);
+            }
+        }
+
+        function onPriceFocus() {
+            this.value = this.dataset.raw || '';
+        }
+
+        function onPriceBlur() {
+            var raw = parseInt(parseDisplay(this.value) || 0);
+            this.dataset.raw = raw;
+            this.value = formatDisplay(raw);
+            updateCalculations();
+        }
+
+        function handleRemove() {
+            var rows = document.querySelectorAll('.item-row');
+            if (rows.length > 1) {
+                this.closest('.item-row').remove();
+                updateCalculations();
+            }
+        }
+
+        document.getElementById('add-item').addEventListener('click', function() {
+            var html = `
+                <div class="row mb-2 item-row" data-index="${itemIndex}">
+                    <div class="col-md-5">
+                        <label class="form-label">Item Name</label>
+                        <input name="Items[${itemIndex}].ItemName" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Qty</label>
+                        <input name="Items[${itemIndex}].Qty" type="number" min="1" class="form-control item-qty" value="1" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Price</label>
+                        <input name="Items[${itemIndex}].Price" type="text" inputmode="decimal" class="form-control item-price" data-raw="0" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Total</label>
+                        <input type="text" class="form-control item-total" readonly data-raw="0" />
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="button" class="btn btn-danger btn-sm remove-item">X</button>
+                    </div>
+                </div>`;
+            document.getElementById('items-container').insertAdjacentHTML('beforeend', html);
+            itemIndex++;
+            attachAll();
+        });
+
+        function attachAll() {
+            document.querySelectorAll('.item-row').forEach(function(row) {
+                attachEventHandlers(row);
+            });
+            updateCalculations();
+        }
+
+        document.getElementById('pr-form').addEventListener('submit', function() {
+            document.querySelectorAll('.item-price').forEach(function(el) {
+                el.value = el.dataset.raw;
+            });
+        });
+
+        attachAll();
+    </script>
+}

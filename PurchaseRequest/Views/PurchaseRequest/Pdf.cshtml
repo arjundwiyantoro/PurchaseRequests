@@ -1,0 +1,98 @@
+@model PurchaseRequestModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+        h2 { color: #1e293b; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; }
+        .info { margin-bottom: 20px; }
+        .info table { width: 100%; border-collapse: collapse; }
+        .info td { padding: 4px 10px; }
+        .info .label { font-weight: bold; width: 150px; color: #64748b; }
+        .items { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .items th { background: #1e293b; color: white; padding: 8px; text-align: left; }
+        .items td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+        .items .right { text-align: right; }
+        .total { font-weight: bold; background: #f1f5f9; }
+        .history { margin-top: 25px; }
+        .history th { background: #64748b; color: white; padding: 6px; }
+        .history td { padding: 6px; border-bottom: 1px solid #e2e8f0; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; color: white; }
+        .approved { background: #10b981; }
+        .rejected { background: #ef4444; }
+        .pending { background: #f59e0b; color: black; }
+        .footer { margin-top: 30px; font-size: 11px; color: #94a3b8; text-align: center; }
+    </style>
+</head>
+<body>
+    <h2>Purchase Request: @Model.RequestNo</h2>
+
+    <div class="info">
+        <table>
+            <tr><td class="label">Request No</td><td>: @Model.RequestNo</td></tr>
+            <tr><td class="label">Request Date</td><td>: @Model.RequestDate.ToString("dd MMMM yyyy")</td></tr>
+            <tr><td class="label">Department</td><td>: @Model.Department</td></tr>
+            <tr><td class="label">Status</td><td>: @Model.Status</td></tr>
+            <tr><td class="label">Created At</td><td>: @Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</td></tr>
+        </table>
+    </div>
+
+    <h3>Items</h3>
+    <table class="items">
+        <thead>
+            <tr><th>#</th><th>Item Name</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Total</th></tr>
+        </thead>
+        <tbody>
+            @{ int idx = 1; }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@idx</td>
+                    <td>@item.ItemName</td>
+                    <td class="right">@item.Qty</td>
+                    <td class="right">@item.Price.ToString("N2")</td>
+                    <td class="right">@item.Total.ToString("N2")</td>
+                </tr>
+                idx++;
+            }
+        </tbody>
+        <tfoot>
+            <tr class="total">
+                <td colspan="4" class="right">Grand Total</td>
+                <td class="right">@Model.GrandTotal.ToString("N2")</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    @if (Model.Approvals.Any())
+    {
+        <div class="history">
+            <h3>Approval History</h3>
+            <table class="history">
+                <thead>
+                    <tr><th>Date</th><th>Status</th><th>By</th><th>Notes</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Approvals.OrderByDescending(a => a.ApprovedAt))
+                    {
+                        <tr>
+                            <td>@(a.ApprovedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                            <td><span class="badge @(a.Status == "Approved" ? "approved" : "rejected")">@a.Status</span></td>
+                            <td>@a.ApprovedBy</td>
+                            <td>@(a.Notes ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="footer">
+        Generated on @DateTime.Now.ToString("dd MMM yyyy HH:mm") &mdash; Purchase Request Management
+    </div>
+</body>
+</html>
